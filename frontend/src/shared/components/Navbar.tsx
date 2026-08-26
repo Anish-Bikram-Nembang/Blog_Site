@@ -1,16 +1,13 @@
-import { NotebookPen } from "lucide-react";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router";
 
-const Navbar = () => {
+export default function Navbar() {
     return (
-        <div className="shadow-lg bg-[#1c1c21] px-4 h-[60px] text-[#f8f9fa] w-full sticky top-0 z-99 flex items-center justify-between">
-            <Link to="/" ><NotebookPen size={40} /></Link>
-            <div className="flex items-center gap-4 text-[22px]">
-                <div className="py-1 px-4 rounded-full border-1 border-[#adb5bd]">Create +</div>
-                <div className="py-1 px-4 rounded-full bg-[#6a6b70]">Login</div>
+        <div className="w-full sticky top-0 z-50 bg-light-bg flex justify-between items-center px-2 py-1 border-b-1 border-border-light">
+            <div className="font-serif text-[18px]"><strong>Lungma</strong></div>
+            <div className="flex items-center gap-2">
+                <div><NavLink to="/" className={({ isActive }) => isActive ? 'border-b-2 border-accent' : ''}>Home</NavLink></div>
+                <div><NavLink to="/about" className={({ isActive }) => isActive ? 'border-b-2 border-accent' : ''}>About</NavLink></div>
             </div>
         </div>
     )
-
 }
-export default Navbar;

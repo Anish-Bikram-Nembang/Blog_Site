@@ -6,13 +6,16 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
-  --color-light-bg: #F8F6F1;
+  --color-light-bg: #FEFCFA;
   --color-light-surface: #FFFFFF;
-  --color-light-surface-hover: #FEFCFA;
+  --color-light-surface-hover: #F8F6F1;
   --color-light-subtle: #EEEAE3;
   --color-text-primary: #1A1815;
   --color-text-secondary: #6B6660;
+  --color-border-light: #EBE9E4;
+  --color-accent: #34402F;
 }
+
 
 html,
 body,
