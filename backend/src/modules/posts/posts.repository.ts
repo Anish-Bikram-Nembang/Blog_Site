@@ -102,18 +102,18 @@ export default function createPostRepository(deps: {
         whereClauseArray.push(`c.category_id = $${queryArray.length}`);
       }
       if (search) {
-        queryArray.push(`% ${search} % `);
+        queryArray.push(`%${search}%`);
         whereClauseArray.push(`(p.title ILIKE $${queryArray.length} OR u.username ILIKE $${queryArray.length})`);
       }
       if (cursor) {
-        queryArray.push(cursor.createdAt);
-        queryArray.push(cursor.postId);
-        whereClauseArray.push(`(p.created_at, p.post_id) > ($${queryArray.length - 1}, $${queryArray.length})`);
+        const createdAtParam = queryArray.push(cursor.createdAt);
+        const postIdParam = queryArray.push(cursor.postId);
+        whereClauseArray.push(`(p.created_at, p.post_id) < ($${createdAtParam}::timestamptz, $${postIdParam}::uuid)`);
       }
       const whereClause = whereClauseArray.length
         ? `WHERE ${whereClauseArray.join(' AND ')}`
         : '';
-      const result = await deps.db.query<PostForFeedRow>(`
+      const query = `
       SELECT
         p.post_id AS "postId",
         p.author_id AS "authorId",
@@ -133,10 +133,10 @@ export default function createPostRepository(deps: {
       LEFT JOIN categories c ON p.category_id = c.category_id
       ${whereClause}
       GROUP BY p.post_id, u.user_id, c.category_id
-      ORDER BY p.created_at DESC
+      ORDER BY p.created_at DESC, p.post_id DESC
       LIMIT 11
-        `, queryArray);
-
+        `;
+      const result = await deps.db.query<PostForFeedRow>(query, queryArray);
       return result.rows;
 
     }

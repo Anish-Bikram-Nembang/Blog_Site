@@ -38,7 +38,7 @@ export default function createPostService(deps: PostServiceDeps): PostService {
           postId: strippedPosts[strippedPosts.length - 1].postId,
           createdAt: strippedPosts[strippedPosts.length - 1].createdAt,
 
-        }), 'utf-8').toString('base64')
+        }), 'utf-8').toString('base64');
 
       const total = posts[0]?.total ?? 0;
 
