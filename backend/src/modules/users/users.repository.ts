@@ -57,7 +57,7 @@ export default function createUserRepository(deps: {
       avatar_url AS "avatarUrl",
       created_at AS "createdAt",
       updated_at AS "updatedAt"
-      FROM users WHERE user_id = $1 OR email = $1 LIMIT 1`, [userNameOrEmail]
+      FROM users WHERE username = $1 OR email = $1 LIMIT 1`, [userNameOrEmail]
       );
       return result.rows[0] ?? null;
     },
