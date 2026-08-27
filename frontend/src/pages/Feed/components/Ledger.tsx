@@ -1,11 +1,10 @@
+import type { FeedResponse } from "../hooks/useFeedPosts";
 import LedgerEntry from "./LedgerEntry";
 
-export default function Ledger() {
+export default function Ledger({ entries }: { entries: FeedResponse['data'] }) {
     return (
         <div className="flex flex-col items-center py-2">
-            {Array.from({ length: 5 }, () => (
-                <LedgerEntry />
-            ))}
+            {entries.map(entry => <LedgerEntry entry={entry} />)}
         </div>
     );
 }

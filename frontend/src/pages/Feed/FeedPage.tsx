@@ -6,8 +6,6 @@ import useFeedPosts from "./hooks/useFeedPosts";
 import FeedCategories from "./components/FeedCategories";
 
 export default function FeedPage() {
-    const [limit, setLimit] = useState(10);
-    const [page, setPage] = useState(1);
     const [categoryId, setCategoryId] = useState('');
 
     const [search, setSearch] = useState("");
@@ -15,28 +13,36 @@ export default function FeedPage() {
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
-            setPage(1);
         }, 300)
         return () => clearTimeout(timer);
     }, [search]);
 
-    const feedQuery = useFeedPosts({
-        limit,
+    const [nextCursor, setNextCursor] = useState<string | null>(null);
+    const options = {
         categoryId,
-        page,
-        search: debouncedSearch
-    })
+        search: debouncedSearch,
+        nextCursor,
+    }
+    const feedQuery = useFeedPosts(options);
     const categoriesQuery = useCategories();
+    const loading = !(feedQuery.status === 'success') || !(categoriesQuery.status === 'success');
     return (
-        <div className="flex flex-col px-12">
-            <div className="pt-2 font-serif font-semibold text-[24px]">Ledger</div>
-            <div className="text-text-secondary text-[14px]"> A record of thoughts, in order.</div>
-            <SearchBar value={search} onSearch={(e) => { setSearch(e.currentTarget.value) }} />
-            {categoriesQuery.status === 'success' &&
-                <FeedCategories categoryId={categoryId} setCategoryId={setCategoryId} categories={categoriesQuery.data.data} />
-            }
-            <Ledger />
-        </div>
-    )
+        loading
+            ? (
+                <div>
+                    Loading...
+                </div>
+            )
+            : (
+                < div className="flex flex-col px-12 py-8" >
+                    <div className="pt-2 font-serif font-semibold text-[24px]">Ledger</div>
+                    <div className="font-serif font-semibold text-text-secondary text-[14px] mb-4"> A record of thoughts, in order.</div>
+                    <SearchBar value={search} onSearch={(e) => { setSearch(e.currentTarget.value) }} />
+                    <FeedCategories categoryId={categoryId} setCategoryId={setCategoryId} categories={categoriesQuery.data.data} />
+                    <Ledger entries={feedQuery.data.data} />
+                    <button className={feedQuery.data.meta.hasNextPage ? 'disabled cursor-pointer' : 'cursor-pointer'}>Load more...</button>
+                </div >
+            )
+    );
 }
 
