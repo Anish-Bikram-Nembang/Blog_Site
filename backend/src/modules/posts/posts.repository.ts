@@ -3,7 +3,7 @@ import { Queryable } from "../../shared/types/queryable.js"
 import { CreatePostPayload, Post, PostForFeedRow } from "./posts.types.js"
 
 export interface PostRepository {
-  getFeed({ limit, offset, search, authorId, categoryId }: { limit: number, offset: number, search?: string, authorId?: string, categoryId?: string }, currentUserId: string | undefined): Promise<PostForFeedRow[]>
+  getFeed({ search, authorId, categoryId, cursor }: { search?: string, authorId?: string, categoryId?: string, cursor?: { createdAt: Date, postId: string } }, currentUserId: string | undefined): Promise<PostForFeedRow[]>
   createPost(createPostPayload: CreatePostPayload): Promise<PostEntity>
   deletePost(postId: string, authorId: string): Promise<PostEntity | null>
   getPostById(postId: string, currentUserId: string | undefined): Promise<Post>
@@ -29,7 +29,17 @@ export default function createPostRepository(deps: {
       return result.rows[0];
     },
     async deletePost(postId, authorId) {
-      const result = await deps.db.query<PostEntity>(`DELETE FROM posts WHERE post_id=$1 AND author_id=$2`, [postId, authorId]);
+      const result = await deps.db.query<PostEntity>(`
+      DELETE FROM posts
+      WHERE post_id=$1 AND author_id=$2
+      RETURNING
+        post_id AS "postId",
+        author_id AS "authorId",
+        category_id AS "categoryId",
+        created_at AS "createdAt",
+        updated_at AS "updatedAt",
+        title, slug, content, description
+        `, [postId, authorId]);
       return result.rows[0] ?? null;
     },
     async getPostById(postId, currentUserId) {
@@ -43,17 +53,17 @@ export default function createPostRepository(deps: {
         p.title, p.slug, p.content, p.description,
         u.username AS "authorName",
         c.name AS "categoryName",
-        COALESCE(COUNT(DISTINCT(pl.user_id)), 0)::int AS "likeCount",
-        COALESCE(COUNT(DISTINCT(pc.comment_id)), 0)::int AS "commentCount",
-        EXISTS (SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $2) AS "isLiked"
+        COALESCE(COUNT(DISTINCT(pl.user_id)), 0):: int AS "likeCount",
+        COALESCE(COUNT(DISTINCT(pc.comment_id)), 0):: int AS "commentCount",
+        EXISTS(SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $2) AS "isLiked"
       FROM posts p
       LEFT JOIN users u ON p.author_id = u.user_id
       LEFT JOIN post_likes pl ON p.post_id = pl.post_id
       LEFT JOIN comments pc ON p.post_id = pc.post_id
       LEFT JOIN categories c ON p.category_id = c.category_id
-      WHERE p.post_id=$1
+      WHERE p.post_id = $1
       GROUP BY p.post_id, u.user_id, c.category_id
-      `, [postId, currentUserId ?? null]);
+        `, [postId, currentUserId ?? null]);
       return result.rows[0] ?? null;
     },
     async getPostBySlug(slug, currentUserId) {
@@ -67,22 +77,22 @@ export default function createPostRepository(deps: {
         p.title, p.slug, p.content, p.description,
         u.username AS "authorName",
         c.name AS "categoryName",
-        COALESCE(COUNT(DISTINCT(pl.user_id)), 0)::int AS "likeCount",
-        COALESCE(COUNT(DISTINCT(pc.comment_id)), 0)::int AS "commentCount",
-        EXISTS (SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $2) AS "isLiked"
+        COALESCE(COUNT(DISTINCT(pl.user_id)), 0):: int AS "likeCount",
+        COALESCE(COUNT(DISTINCT(pc.comment_id)), 0):: int AS "commentCount",
+        EXISTS(SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $2) AS "isLiked"
       FROM posts p
       LEFT JOIN users u ON p.author_id = u.user_id
       LEFT JOIN post_likes pl ON p.post_id = pl.post_id
       LEFT JOIN comments pc ON p.post_id = pc.post_id
       LEFT JOIN categories c ON p.category_id = c.category_id
-      WHERE p.slug=$1
+      WHERE p.slug = $1
       GROUP BY p.post_id, u.user_id, c.category_id
-      `, [slug, currentUserId ?? null]);
+        `, [slug, currentUserId ?? null]);
       return result.rows[0] ?? null;
     },
-    async getFeed({ limit, offset, categoryId, authorId, search }, currentUserId?) {
+    async getFeed({ categoryId, authorId, search, cursor }, currentUserId?) {
       const whereClauseArray = [];
-      const queryArray: Array<string | number | null> = [limit, offset, currentUserId ?? null];
+      const queryArray: Array<string | Date | number | null> = [currentUserId ?? null];
       if (authorId) {
         queryArray.push(authorId);
         whereClauseArray.push(`p.author_id = $${queryArray.length}`);
@@ -92,8 +102,13 @@ export default function createPostRepository(deps: {
         whereClauseArray.push(`c.category_id = $${queryArray.length}`);
       }
       if (search) {
-        queryArray.push(`%${search}%`);
+        queryArray.push(`% ${search} % `);
         whereClauseArray.push(`(p.title ILIKE $${queryArray.length} OR u.username ILIKE $${queryArray.length})`);
+      }
+      if (cursor) {
+        queryArray.push(cursor.createdAt);
+        queryArray.push(cursor.postId);
+        whereClauseArray.push(`(p.created_at, p.post_id) > ($${queryArray.length - 1}, $${queryArray.length})`);
       }
       const whereClause = whereClauseArray.length
         ? `WHERE ${whereClauseArray.join(' AND ')}`
@@ -108,10 +123,9 @@ export default function createPostRepository(deps: {
         p.title, p.slug, p.description,
         u.username AS "authorName",
         c.name AS "categoryName",
-        COALESCE(COUNT(DISTINCT(pl.user_id)), 0)::int AS "likeCount",
-        COALESCE(COUNT(DISTINCT(pc.comment_id)), 0)::int AS "commentCount",
+        COALESCE(COUNT(DISTINCT(pl.user_id)), 0):: int AS "likeCount",
         COUNT(*) OVER() AS "total",
-        EXISTS (SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $3) AS "isLiked"
+        EXISTS(SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $1) AS "isLiked"
       FROM posts p
       LEFT JOIN users u ON p.author_id = u.user_id
       LEFT JOIN post_likes pl ON p.post_id = pl.post_id
@@ -120,8 +134,8 @@ export default function createPostRepository(deps: {
       ${whereClause}
       GROUP BY p.post_id, u.user_id, c.category_id
       ORDER BY p.created_at DESC
-      LIMIT $1 OFFSET $2
-      `, queryArray);
+      LIMIT 11
+        `, queryArray);
 
       return result.rows;
 

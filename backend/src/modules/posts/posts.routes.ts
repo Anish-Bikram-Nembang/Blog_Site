@@ -7,9 +7,9 @@ import authenticated from "../../shared/utils/authenticatedController.js";
 
 const router = Router();
 
-router.get('/feed', postController.getFeed);
+router.get('/', attachUser, postController.getFeed);
 router.post('/', attachUser, requireAuth, authenticated(requireAdmin), authenticated(postController.createPost));
-router.get('/:slug', postController.getPostBySlug);
+router.get('/:slug', attachUser, postController.getPostBySlug);
 router.delete('/:postId', attachUser, requireAuth, authenticated(requireAdmin), authenticated(postController.deletePost));
 
 export default router;

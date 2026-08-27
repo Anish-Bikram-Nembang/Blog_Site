@@ -4,7 +4,7 @@ import { NotFoundError } from "../../errors/errors.js"
 import { PostEntity } from "../../database/types/post.entity.js"
 
 export interface PostService {
-  getFeed({ limit, page, search, authorId, categoryId }: { limit: number, page: number, search?: string, authorId?: string, categoryId?: string }, currentUserId: string | undefined): Promise<FeedResponse>
+  getFeed({ search, authorId, categoryId, cursor }: { search?: string, authorId?: string, categoryId?: string, cursor?: string }, currentUserId: string | undefined): Promise<FeedResponse>
   createPost(createPostPayload: CreatePostRequest): Promise<PostEntity>
   deletePost(postId: string, authorId: string): Promise<PostEntity>
   getPostById(postId: string, currentUserId: string | undefined): Promise<Post | null>
@@ -21,18 +21,33 @@ export interface PostServiceDeps {
 }
 export default function createPostService(deps: PostServiceDeps): PostService {
   return {
-    async getFeed({ limit, page, search, authorId, categoryId }, currentUserId) {
-      const offset = (limit * (page - 1));
-      const posts = await deps.postRepository.getFeed({ limit, offset, search, authorId, categoryId }, currentUserId);
-      const total = posts[0]?.total ?? 0
+    async getFeed({ search, authorId, categoryId, cursor }, currentUserId) {
+      const cursorArray = []
+      if (cursor) {
+        cursorArray.push(JSON.parse(Buffer.from(cursor, 'base64').toString()));
+      }
+
+      const posts = await deps.postRepository.getFeed({ search, authorId, categoryId, cursor: cursor ? cursorArray[0] : undefined }, currentUserId);
+
+      const hasNextPage = posts.length > 10;
+      const strippedPosts = hasNextPage ? posts.slice(0, 10).map(({ total, ...post }) => post) : posts.map(({ total, ...post }) => post);
+
+      const nextCursor = !hasNextPage
+        ? null
+        : Buffer.from(JSON.stringify({
+          postId: strippedPosts[strippedPosts.length - 1].postId,
+          createdAt: strippedPosts[strippedPosts.length - 1].createdAt,
+
+        }), 'utf-8').toString('base64')
+
+      const total = posts[0]?.total ?? 0;
+
       return {
-        data: posts.map(({ total, ...post }) => post),
+        data: strippedPosts,
         meta: {
           total,
-          page,
-          limit,
-          hasNextPage: offset + limit < total,
-          hasPreviousPage: offset > 0
+          nextCursor,
+          hasNextPage,
         }
       }
     },

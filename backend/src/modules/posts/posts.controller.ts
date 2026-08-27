@@ -1,13 +1,12 @@
 import { Response } from "express";
 import postService from "./index.js";
-import { asNumber, asString, requireString } from "../../shared/utils/typeValidators.js";
+import { asString, requireString } from "../../shared/utils/typeValidators.js";
 import { AuthenticatedRequest, RequestAfterAttachUserMiddleware } from "../auth/auth.types.js";
 
 const postController = {
   async getFeed(req: RequestAfterAttachUserMiddleware, res: Response) {
     const queries = {
-      limit: asNumber(req.query.limit) ?? 10,
-      page: asNumber(req.query.page) ?? 1,
+      cursor: req.query.cursor ? requireString(req.query.cursor) : undefined,
       authorId: asString(req.query.authorId),
       categoryId: asString(req.query.categoryId),
       search: asString(req.query.search),
@@ -23,9 +22,9 @@ const postController = {
   },
   async deletePost(req: AuthenticatedRequest, res: Response) {
     const authorId = req.user.userId;
-    const postId = requireString(req.params);
+    const postId = requireString(req.params.postId);
     await postService.deletePost(postId, authorId);
-    res.status(204).json("Post deleted sucessfully");
+    res.status(204).json("Post deleted successfully");
   },
   async getPostById(req: RequestAfterAttachUserMiddleware, res: Response) {
     const { postId } = req.params;

@@ -1,5 +1,4 @@
 import { PostEntity } from "../../database/types/post.entity.js";
-import { PaginatedData } from "../../shared/types/paginated-data.js";
 
 export interface CreatePostPayload {
   authorId: string;
@@ -22,5 +21,12 @@ export interface Post extends PostEntity {
 export type PostForFeed = Omit<Post, 'commentCount' | 'content'>;
 export type PostForFeedRow = PostForFeed & { total: number };
 
-export type FeedResponse = PaginatedData<PostForFeed>;
+export interface FeedResponse {
+  data: PostForFeed[],
+  meta: {
+    total: number,
+    nextCursor: string | null,
+    hasNextPage: boolean
+  }
+}
 
