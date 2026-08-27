@@ -5,7 +5,11 @@ export interface JwtPayload {
   userId: string;
   username: string;
 }
-
+export interface CreateRefreshSessionRequest {
+  id: string;
+  userId: string;
+  expiresAt: Date;
+}
 export interface SignUpRequest {
   username: string;
   email: string;
@@ -19,6 +23,7 @@ export interface LoginRequest {
 export interface AuthResponse {
   user: User
   accessToken: string;
+  refreshToken: string;
 }
 
 export interface AuthenticatedRequest extends Request {
