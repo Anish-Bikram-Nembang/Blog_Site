@@ -5,7 +5,7 @@ import requireAuth from "../auth/requireAuth.middleware.js";
 import authenticated from "../../shared/utils/authenticatedController.js";
 
 export const nestedCommentRoutes = Router({ mergeParams: true });
-nestedCommentRoutes.get('/', commentController.getCommentsByPostId);
+nestedCommentRoutes.get('/', attachUser, commentController.getCommentsByPostId);
 nestedCommentRoutes.post('/', attachUser, requireAuth, authenticated(commentController.postComment));
 
 export const flatCommentRoutes = Router();

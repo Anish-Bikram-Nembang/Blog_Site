@@ -12,7 +12,7 @@ const commentController = {
     const limitNum = Number(limit);
     const pageNum = Number(page);
     if (Number.isNaN(limitNum) || Number.isNaN(pageNum)) {
-      throw new ValidationError("limit and offset must be valid numbers");
+      throw new ValidationError("limit and page must be valid numbers");
     }
     const result = await commentService.getCommentsByPostId({ postId, limit: limitNum, page: pageNum }, userId);
     res.send(result);

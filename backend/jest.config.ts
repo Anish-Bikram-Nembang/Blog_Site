@@ -1,3 +1,4 @@
+
 import type { Config } from "jest";
 
 const config: Config = {
@@ -6,6 +7,9 @@ const config: Config = {
   testEnvironment: "node",
 
   extensionsToTreatAsEsm: [".ts"],
+
+  // globalSetup: './src/shared/tests/globalSetup.ts',
+  // globalTeardown: './src/shared/tests/globalTeardown.ts',
 
   transform: {
     "^.+\\.tsx?$": [

@@ -17,7 +17,7 @@ export default function createCommentRepository(deps: {
           c.comment_id as "commentId",
           c.post_id AS "postId",
           c.author_id AS "authorId",
-          u.username,
+          u.username AS "authorName",
           c.parent_comment_id AS "parentCommentId",
           c.content,
           c.created_at AS "createdAt",
