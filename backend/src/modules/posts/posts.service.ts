@@ -24,7 +24,8 @@ export default function createPostService(deps: PostServiceDeps): PostService {
     async getFeed({ search, authorId, categoryId, cursor }, currentUserId) {
       const cursorArray = []
       if (cursor) {
-        cursorArray.push(JSON.parse(Buffer.from(cursor, 'base64').toString()));
+        const parsedCursor = JSON.parse(Buffer.from(cursor, 'base64').toString());
+        cursorArray.push({ ...parsedCursor, createdAt: new Date(parsedCursor.createdAt) });
       }
 
       const posts = await deps.postRepository.getFeed({ search, authorId, categoryId, cursor: cursor ? cursorArray[0] : undefined }, currentUserId);

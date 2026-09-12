@@ -1,10 +1,10 @@
 import { describe, it, expect, jest } from '@jest/globals';
 import createPostService, { generateSlug, PostServiceDeps } from './posts.service.js';
-import { PostForFeedRow } from './posts.types.js';
+import { PostForFeed } from './posts.types.js';
 import { NotFoundError } from '../../errors/errors.js';
 
 describe('postService', () => {
-  const postForFeedRow: PostForFeedRow = {
+  const postForFeed: PostForFeed = {
     postId: 'POST_ID',
     authorId: 'AUTHOR_ID',
     authorName: 'AUTHOR',
@@ -15,7 +15,6 @@ describe('postService', () => {
     description: 'A post',
     likeCount: 4,
     isLiked: true,
-    total: 100,
     createdAt: new Date(),
     updatedAt: new Date()
   }
@@ -37,59 +36,72 @@ describe('postService', () => {
   describe('getFeed', () => {
     it('should return data in the proper format', async () => {
       const { api, mockedPostRepository } = makePostService({
-        getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue(Array.from({ length: 5 }, () => postForFeedRow))
+        getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue(Array.from({ length: 5 }, () => postForFeed))
       })
       const result = await api.getFeed({
-        limit: 10,
-        page: 1,
       }, undefined);
       expect(result).toEqual({
-        data: Array.from({ length: 5 }, () => {
-          const { total, ...post } = postForFeedRow;
-          return post;
-        }),
+        data: Array.from({ length: 5 }, () => postForFeed),
         meta: {
-          total: postForFeedRow.total,
-          page: 1,
-          limit: 10,
-          hasNextPage: true,
-          hasPreviousPage: false
+          hasNextPage: false,
+          nextCursor: null,
         }
       })
       expect(mockedPostRepository.getFeed).toHaveBeenCalledWith({
-        limit: 10,
-        offset: 0,
       }, undefined);
     });
+    it('should decode cursor correctly', async () => {
+      const { api, mockedPostRepository } = makePostService({
+        getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue([])
+      });
+      const cursor = {
+        postId: postForFeed.postId,
+        createdAt: postForFeed.createdAt
+      }
+      const cursorToPass = Buffer.from(JSON.stringify(cursor), 'utf-8').toString('base64');
+      await api.getFeed({ cursor: cursorToPass }, undefined);
+      expect(mockedPostRepository.getFeed).toHaveBeenCalledWith({ cursor }, undefined);
+    })
+    it('should return the first page and cursor when more than 10 posts exist', async () => {
+      // this is so that the 10th cursor is unique and that service calculates the nextCursor with it
+      const postsWithUniqueCreatedAtDate = Array.from({ length: 11 }, () => ({ ...postForFeed, createdAt: new Date() }));
+      const { api } = makePostService({
+        getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue(postsWithUniqueCreatedAtDate)
+      });
+
+      const result = await api.getFeed({}, undefined);
+      const cursor = {
+        postId: postsWithUniqueCreatedAtDate[9].postId,
+        createdAt: postsWithUniqueCreatedAtDate[9].createdAt
+      }
+      const cursorToRecieve = Buffer.from(JSON.stringify(cursor), 'utf-8').toString('base64');
+      expect(result).toEqual({
+        data: postsWithUniqueCreatedAtDate.slice(0, 10),
+        meta: {
+          hasNextPage: true,
+          nextCursor: cursorToRecieve,
+        }
+      });
+    })
     it('should pass all query, filter params to the repository method and compute page > 1 cases correctly', async () => {
       const { api, mockedPostRepository } = makePostService({
-        getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue(Array.from({ length: 5 }, () => postForFeedRow))
+        getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue(Array.from({ length: 11 }, () => postForFeed))
       });
       const result = await api.getFeed({
         authorId: 'AUTHOR_ID',
         categoryId: 'CATEGORY_ID',
-        limit: 10,
         search: 'SEARCH',
-        page: 10
       }, 'CURRENT_USER_ID');
       expect(mockedPostRepository.getFeed).toHaveBeenCalledWith({
         authorId: 'AUTHOR_ID',
         categoryId: 'CATEGORY_ID',
-        limit: 10,
         search: 'SEARCH',
-        offset: 90
       }, 'CURRENT_USER_ID');
       expect(result).toEqual({
-        data: Array.from({ length: 5 }, () => {
-          const { total, ...post } = postForFeedRow;
-          return post;
-        }),
+        data: Array.from({ length: 10 }, () => postForFeed),
         meta: {
-          total: postForFeedRow.total,
-          page: 10,
-          limit: 10,
-          hasNextPage: false,
-          hasPreviousPage: true
+          hasNextPage: true,
+          nextCursor: expect.any(String),
         }
       })
     });
@@ -98,22 +110,15 @@ describe('postService', () => {
         getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue([]),
       });
       const result = await api.getFeed({
-        limit: 10,
-        page: 1
       }, undefined);
       expect(result).toEqual({
         data: [],
         meta: {
-          total: 0,
-          page: 1,
-          limit: 10,
+          nextCursor: null,
           hasNextPage: false,
-          hasPreviousPage: false
         }
       })
       expect(mockedPostRepository.getFeed).toHaveBeenCalledWith({
-        limit: 10,
-        offset: 0
       }, undefined)
     });
   });
