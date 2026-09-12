@@ -1,5 +1,4 @@
 import { CommentEntity } from "../../database/types/comment.entity.js";
-import { PaginatedData } from "../../shared/types/paginated-data.js";
 
 export interface Comment extends CommentEntity {
   authorName: string;
@@ -9,4 +8,11 @@ export interface Comment extends CommentEntity {
 
 export type CommentRow = Comment & { total: number };
 
-export type CommentsResponse = PaginatedData<Comment>;
+export interface CommentResponse {
+  data: Comment[];
+  meta: {
+    total: number;
+    hasNextPage: boolean;
+    nextCursor: string | null;
+  }
+}

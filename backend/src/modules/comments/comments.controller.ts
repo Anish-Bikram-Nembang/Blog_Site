@@ -6,15 +6,11 @@ import { requireString } from "../../shared/utils/typeValidators.js";
 
 const commentController = {
   async getCommentsByPostId(req: RequestAfterAttachUserMiddleware, res: Response) {
+    const cursor = req.query.cursor ? requireString(req.query.cursor) : undefined;
+
     const userId = req.user?.userId;
     const postId = requireString(req.params.postId, 'postId');
-    const { limit, page } = req.query;
-    const limitNum = Number(limit);
-    const pageNum = Number(page);
-    if (Number.isNaN(limitNum) || Number.isNaN(pageNum)) {
-      throw new ValidationError("limit and page must be valid numbers");
-    }
-    const result = await commentService.getCommentsByPostId({ postId, limit: limitNum, page: pageNum }, userId);
+    const result = await commentService.getCommentsByPostId({ postId, cursor }, userId);
     res.send(result);
   },
   async postComment(req: AuthenticatedRequest, res: Response) {

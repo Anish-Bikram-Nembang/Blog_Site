@@ -1,8 +1,7 @@
 import { CommentEntity } from "../../database/types/comment.entity.js";
 import { NotFoundError } from "../../errors/errors.js";
-import { PaginatedData } from "../../shared/types/paginated-data.js";
 import { CommentRepository } from "./comments.repository.js"
-import { Comment } from "./comments.types.js";
+import { CommentResponse } from "./comments.types.js";
 
 export interface CommentServiceDeps {
   commentRepository: {
@@ -12,17 +11,33 @@ export interface CommentServiceDeps {
   }
 }
 export interface CommentService {
-  getCommentsByPostId({ postId, limit, page, }: { postId: string, limit: number, page: number }, currentUserId: undefined | string): Promise<PaginatedData<Comment>>;
+  getCommentsByPostId({ postId, cursor }: { postId: string, cursor?: string }, currentUserId: undefined | string): Promise<CommentResponse>;
   postComment({ postId, authorId, content }: { postId: string, authorId: string, content: string }): Promise<CommentEntity>;
   deleteComment(commentId: string, authorId: string): Promise<CommentEntity>;
 
 }
 export default function createCommentService(deps: CommentServiceDeps): CommentService {
   return {
-    async getCommentsByPostId({ postId, limit, page }, currentUserId) {
-      const offset = limit * (page - 1);
-      const comments = await deps.commentRepository.getCommentsByPostId({ postId, limit, offset }, currentUserId);
+    async getCommentsByPostId({ postId, cursor }, currentUserId) {
+      const cursorArray = []
+      if (cursor) {
+        cursorArray.push(JSON.parse(Buffer.from(cursor, 'base64').toString()));
+      }
+
+      const comments = await deps.commentRepository.getCommentsByPostId({ postId, cursor: cursor ? cursorArray[0] : undefined }, currentUserId);
+      const hasNextPage = comments.length > 10;
+      const strippedComments = hasNextPage ? comments.slice(0, 10).map(({ total, ...comment }) => comment) : comments.map(({ total, ...comment }) => comment);
+
+      const nextCursor = !hasNextPage
+        ? null
+        : Buffer.from(JSON.stringify({
+          commentId: strippedComments[strippedComments.length - 1].commentId,
+          createdAt: strippedComments[strippedComments.length - 1].createdAt,
+
+        }), 'utf-8').toString('base64');
+
       const total = comments[0]?.total ?? 0;
+
       const response = {
         data: comments.map((c) => {
           const { total, ...comment } = c;
@@ -30,10 +45,8 @@ export default function createCommentService(deps: CommentServiceDeps): CommentS
         }),
         meta: {
           total,
-          limit: limit,
-          page: page,
-          hasNextPage: offset + limit < total,
-          hasPreviousPage: offset > 0
+          nextCursor,
+          hasNextPage,
         }
       }
       return response;
