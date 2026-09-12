@@ -64,7 +64,11 @@ describe('postService', () => {
     })
     it('should return the first page and cursor when more than 10 posts exist', async () => {
       // this is so that the 10th cursor is unique and that service calculates the nextCursor with it
-      const postsWithUniqueCreatedAtDate = Array.from({ length: 11 }, () => ({ ...postForFeed, createdAt: new Date() }));
+      const postsWithUniqueCreatedAtDate = Array.from({ length: 11 }, (_, index) => ({
+        ...postForFeed,
+        postId: `POST_ID_${index}`,
+        createdAt: new Date(2024, 0, index + 1)
+      }));
       const { api } = makePostService({
         getFeed: jest.fn<PostServiceDeps['postRepository']['getFeed']>().mockResolvedValue(postsWithUniqueCreatedAtDate)
       });

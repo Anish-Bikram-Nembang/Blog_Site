@@ -21,7 +21,8 @@ export default function createCommentService(deps: CommentServiceDeps): CommentS
     async getCommentsByPostId({ postId, cursor }, currentUserId) {
       const cursorArray = []
       if (cursor) {
-        cursorArray.push(JSON.parse(Buffer.from(cursor, 'base64').toString()));
+        const parsedCursor = JSON.parse(Buffer.from(cursor, 'base64').toString());
+        cursorArray.push({ ...parsedCursor, createdAt: new Date(parsedCursor.createdAt) });
       }
 
       const comments = await deps.commentRepository.getCommentsByPostId({ postId, cursor: cursor ? cursorArray[0] : undefined }, currentUserId);

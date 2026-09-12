@@ -10,7 +10,8 @@
     "db:reset": "tsx src/database/reset.ts",
     "db:seed": "tsx src/database/seed.ts",
     "db:setup": "npm run db:reset && npm run db:seed",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
     "dev": "tsx watch src/server.ts"
   },
   "dependencies": {
