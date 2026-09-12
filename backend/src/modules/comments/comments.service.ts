@@ -26,7 +26,7 @@ export default function createCommentService(deps: CommentServiceDeps): CommentS
 
       const comments = await deps.commentRepository.getCommentsByPostId({ postId, cursor: cursor ? cursorArray[0] : undefined }, currentUserId);
       const hasNextPage = comments.length > 10;
-      const strippedComments = hasNextPage ? comments.slice(0, 10).map(({ total, ...comment }) => comment) : comments.map(({ total, ...comment }) => comment);
+      const strippedComments = hasNextPage ? comments.slice(0, 10) : comments;
 
       const nextCursor = !hasNextPage
         ? null
@@ -36,15 +36,10 @@ export default function createCommentService(deps: CommentServiceDeps): CommentS
 
         }), 'utf-8').toString('base64');
 
-      const total = comments[0]?.total ?? 0;
 
       const response = {
-        data: comments.map((c) => {
-          const { total, ...comment } = c;
-          return comment;
-        }),
+        data: strippedComments,
         meta: {
-          total,
           nextCursor,
           hasNextPage,
         }

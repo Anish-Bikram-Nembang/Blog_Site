@@ -6,12 +6,10 @@ export interface Comment extends CommentEntity {
   isLiked: boolean;
 }
 
-export type CommentRow = Comment & { total: number };
 
 export interface CommentResponse {
   data: Comment[];
   meta: {
-    total: number;
     hasNextPage: boolean;
     nextCursor: string | null;
   }

@@ -30,7 +30,7 @@ export default function createPostService(deps: PostServiceDeps): PostService {
       const posts = await deps.postRepository.getFeed({ search, authorId, categoryId, cursor: cursor ? cursorArray[0] : undefined }, currentUserId);
 
       const hasNextPage = posts.length > 10;
-      const strippedPosts = hasNextPage ? posts.slice(0, 10).map(({ total, ...post }) => post) : posts.map(({ total, ...post }) => post);
+      const strippedPosts = hasNextPage ? posts.slice(0, 10) : posts;
 
       const nextCursor = !hasNextPage
         ? null
@@ -40,12 +40,10 @@ export default function createPostService(deps: PostServiceDeps): PostService {
 
         }), 'utf-8').toString('base64');
 
-      const total = posts[0]?.total ?? 0;
 
       return {
         data: strippedPosts,
         meta: {
-          total,
           nextCursor,
           hasNextPage,
         }

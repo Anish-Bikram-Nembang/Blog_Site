@@ -19,12 +19,10 @@ export interface Post extends PostEntity {
 }
 
 export type PostForFeed = Omit<Post, 'commentCount' | 'content'>;
-export type PostForFeedRow = PostForFeed & { total: number };
 
 export interface FeedResponse {
   data: PostForFeed[],
   meta: {
-    total: number,
     nextCursor: string | null,
     hasNextPage: boolean
   }

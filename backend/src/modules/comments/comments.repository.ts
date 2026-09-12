@@ -1,9 +1,9 @@
 import { CommentEntity } from "../../database/types/comment.entity.js";
 import { Queryable } from "../../shared/types/queryable.js";
-import { CommentRow } from "./comments.types.js";
+import { Comment } from "./comments.types.js";
 
 export interface CommentRepository {
-  getCommentsByPostId({ postId, cursor }: { postId: string, cursor?: { commentId: string, createdAt: Date } }, currentUserId: string | undefined): Promise<CommentRow[]>;
+  getCommentsByPostId({ postId, cursor }: { postId: string, cursor?: { commentId: string, createdAt: Date } }, currentUserId: string | undefined): Promise<Comment[]>;
   postComment({ postId, authorId, content }: { postId: string, authorId: string, content: string }): Promise<CommentEntity>;
   deleteComment(commentId: string, authorId: string): Promise<CommentEntity | null>;
 }
@@ -17,7 +17,7 @@ export default function createCommentRepository(deps: {
         queryArray.push(cursor.createdAt);
         queryArray.push(cursor.commentId);
       }
-      const result = await deps.db.query<CommentRow>(`
+      const result = await deps.db.query<Comment>(`
         SELECT
           c.comment_id as "commentId",
           c.post_id AS "postId",
@@ -29,14 +29,13 @@ export default function createCommentRepository(deps: {
           c.updated_at AS "updatedAt",
           EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = c.comment_id AND user_id = $2) AS "isLiked",
           COALESCE(COUNT(DISTINCT(cl.user_id)), 0)::int as likeCount,
-          COUNT(*) OVER() AS "total"
         FROM comments c
         LEFT JOIN users u ON u.user_id = c.author_id
         LEFT JOIN comment_likes cl ON c.comment_id = cl.comment_id
         WHERE post_id = $1
         ${cursor ? `AND (c.created_at, c.comment_id) < ($3::timestamptz, $4::uuid)` : ''}
         GROUP BY (c.comment_id, u.username)
-        ORDER BY created_at ASC
+        ORDER BY created_at DESC, comment_id DESC
         LIMIT 11
     `, queryArray);
       return result.rows;

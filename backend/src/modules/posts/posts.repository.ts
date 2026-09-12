@@ -1,9 +1,9 @@
 import { PostEntity } from "../../database/types/post.entity.js"
 import { Queryable } from "../../shared/types/queryable.js"
-import { CreatePostPayload, Post, PostForFeedRow } from "./posts.types.js"
+import { CreatePostPayload, Post, PostForFeed } from "./posts.types.js"
 
 export interface PostRepository {
-  getFeed({ search, authorId, categoryId, cursor }: { search?: string, authorId?: string, categoryId?: string, cursor?: { createdAt: Date, postId: string } }, currentUserId: string | undefined): Promise<PostForFeedRow[]>
+  getFeed({ search, authorId, categoryId, cursor }: { search?: string, authorId?: string, categoryId?: string, cursor?: { createdAt: Date, postId: string } }, currentUserId: string | undefined): Promise<PostForFeed[]>
   createPost(createPostPayload: CreatePostPayload): Promise<PostEntity>
   deletePost(postId: string, authorId: string): Promise<PostEntity | null>
   getPostById(postId: string, currentUserId: string | undefined): Promise<Post>
@@ -124,7 +124,6 @@ export default function createPostRepository(deps: {
         u.username AS "authorName",
         c.name AS "categoryName",
         COALESCE(COUNT(DISTINCT(pl.user_id)), 0):: int AS "likeCount",
-        COUNT(*) OVER() AS "total",
         EXISTS(SELECT 1 FROM post_likes WHERE post_id = p.post_id AND user_id = $1) AS "isLiked"
       FROM posts p
       LEFT JOIN users u ON p.author_id = u.user_id
@@ -136,7 +135,7 @@ export default function createPostRepository(deps: {
       ORDER BY p.created_at DESC, p.post_id DESC
       LIMIT 11
         `;
-      const result = await deps.db.query<PostForFeedRow>(query, queryArray);
+      const result = await deps.db.query<PostForFeed>(query, queryArray);
       return result.rows;
 
     }
