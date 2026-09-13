@@ -10,6 +10,12 @@ export default function FeedPage() {
 
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
+    const options = {
+        categoryId,
+        search: debouncedSearch,
+    }
+    const feedQuery = useFeedPosts(options);
+    const categoriesQuery = useCategories();
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
@@ -17,15 +23,8 @@ export default function FeedPage() {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const [nextCursor, setNextCursor] = useState<string | null>(null);
-    const options = {
-        categoryId,
-        search: debouncedSearch,
-        nextCursor,
-    }
-    const feedQuery = useFeedPosts(options);
-    const categoriesQuery = useCategories();
-    const loading = !(feedQuery.status === 'success') || !(categoriesQuery.status === 'success');
+    const feed = feedQuery?.data?.pages.flatMap(page => page.data);
+    const loading = !(feed) || !(categoriesQuery.status === 'success');
     return (
         loading
             ? (
@@ -34,13 +33,15 @@ export default function FeedPage() {
                 </div>
             )
             : (
-                < div className="flex flex-col px-12 py-8" >
+                < div className="flex flex-col px-6 py-8" >
                     <div className="pt-2 font-serif font-semibold text-[24px]">Ledger</div>
                     <div className="font-serif font-semibold text-text-secondary text-[14px] mb-4"> A record of thoughts, in order.</div>
                     <SearchBar value={search} onSearch={(e) => { setSearch(e.currentTarget.value) }} />
                     <FeedCategories categoryId={categoryId} setCategoryId={setCategoryId} categories={categoriesQuery.data.data} />
-                    <Ledger entries={feedQuery.data.data} />
-                    <button className={feedQuery.data.meta.hasNextPage ? 'disabled cursor-pointer' : 'cursor-pointer'}>Load more...</button>
+                    <Ledger entries={feed} />
+                    <button className={!(feedQuery.hasNextPage) ? 'disabled cursor-pointer' : 'cursor-pointer'}
+                        onClick={() => feedQuery.fetchNextPage()}
+                    >Load more...</button>
                 </div >
             )
     );
